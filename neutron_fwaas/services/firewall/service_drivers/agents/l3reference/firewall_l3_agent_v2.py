@@ -19,7 +19,6 @@ import typing
 from neutron.agent.linux import ip_lib
 from neutron_lib.agent import l3_extension
 from neutron_lib import constants as nl_constants
-from neutron_lib import context
 from neutron_lib import context as n_ctx
 from neutron_lib.exceptions import firewall_v2 as fw_ext
 from neutron_lib import rpc as n_rpc
@@ -302,7 +301,7 @@ class FWaaSL3AgentExtension(l3_extension.L3AgentExtension):
         # Get the firewall groups for the new router's project.
         # NOTE: The 'project_id' key is now consistently used in router
         # and firewall group objects.
-        ctx = context.Context('', updated_router['project_id'])
+        ctx = n_ctx.Context('', updated_router['project_id'])
         fwg_list = self.fwplugin_rpc.get_firewall_groups_for_project(ctx)
 
         if nl_constants.INTERFACE_KEY not in updated_router:
@@ -394,7 +393,7 @@ class FWaaSL3AgentExtension(l3_extension.L3AgentExtension):
             LOG.debug("Projects with firewall groups: %s",
                       ', '.join(project_ids))
             for project_id in project_ids:
-                ctx = context.Context('', project_id)
+                ctx = n_ctx.Context('', project_id)
                 fwg_list = \
                     self.fwplugin_rpc.get_firewall_groups_for_project(ctx)
                 for firewall_group in fwg_list:

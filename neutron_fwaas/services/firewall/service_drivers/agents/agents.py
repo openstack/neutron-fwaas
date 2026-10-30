@@ -18,7 +18,6 @@ import typing
 from neutron_lib.api.definitions import portbindings as pb_def
 from neutron_lib import constants as nl_constants
 from neutron_lib import context as n_ctx
-from neutron_lib import context as neutron_context
 from neutron_lib.db import api as db_api
 from neutron_lib.exceptions import firewall_v2 as f_exc
 from neutron_lib.plugins import constants as plugin_const
@@ -114,7 +113,7 @@ class FirewallAgentCallbacks:
     def get_projects_with_firewall_groups(self, context: n_ctx.Context,
                                           **kwargs: typing.Any) -> list[str]:
         """Get all projects that have firewall_groups."""
-        ctx = neutron_context.get_admin_context()
+        ctx = n_ctx.get_admin_context()
         fwg_list = self.firewall_db.get_firewall_groups(ctx)
         fwg_project_list = list({fwg.project_id for fwg in fwg_list})
         return fwg_project_list
