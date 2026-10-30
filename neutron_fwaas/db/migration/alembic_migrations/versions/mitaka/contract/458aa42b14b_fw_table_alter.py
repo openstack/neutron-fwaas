@@ -36,5 +36,5 @@ neutron_milestone = [migration.MITAKA]
 # longer created. The v1 tables were removed from the Neutron initial migration
 # and dropped by the 2025.1 contract migration 1007f519ea46. This script is
 # kept as a no-op because it is a milestone marker in the contract branch.
-def upgrade():
+def upgrade() -> None:
     pass

@@ -34,5 +34,5 @@ branch_labels = (constants.CONTRACT_BRANCH,)
 neutron_milestone = [migration.LIBERTY]
 
 
-def upgrade():
+def upgrade() -> None:
     pass

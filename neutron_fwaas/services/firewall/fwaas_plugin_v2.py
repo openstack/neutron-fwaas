@@ -12,6 +12,8 @@
 #    License for the specific language governing permissions and limitations
 #    under the License.
 
+import typing
+
 from neutron.db import db_base_plugin_common
 from neutron.db import servicetype_db as st_db
 from neutron import service
@@ -24,6 +26,7 @@ from neutron_lib.callbacks import events
 from neutron_lib.callbacks import registry
 from neutron_lib.callbacks import resources
 from neutron_lib import constants as nl_constants
+from neutron_lib import context as n_ctx
 from neutron_lib.db import api as db_api
 from neutron_lib.exceptions import firewall_v2 as f_exc
 from neutron_lib.plugins import directory
@@ -45,7 +48,7 @@ class FirewallPluginV2(Firewallv2PluginBase):
     supported_extension_aliases = [firewall_v2.ALIAS]
     path_prefix = firewall_v2.API_PREFIX
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__()
         """Do the initialization for the firewall service plugin here."""
         # Initialize the Firewall v2 service plugin
@@ -74,14 +77,15 @@ class FirewallPluginV2(Firewallv2PluginBase):
             rpc_worker = service.RpcWorker([self], worker_process_count=0)
             self.add_worker(rpc_worker)
 
-    def start_rpc_listeners(self):
+    def start_rpc_listeners(self) -> list[typing.Any]:
         return self.driver.start_rpc_listener()
 
     @property
-    def _core_plugin(self):
+    def _core_plugin(self) -> typing.Any:
         return directory.get_plugin()
 
-    def _ensure_update_firewall_group(self, context, fwg_id):
+    def _ensure_update_firewall_group(self, context: n_ctx.Context,
+                                     fwg_id: str) -> typing.Any:
         """Checks if the firewall group can be updated
 
         Raises FirewallGroupInPendingState if the firewall group is in pending
@@ -98,7 +102,8 @@ class FirewallPluginV2(Firewallv2PluginBase):
                 firewall_id=fwg_id, pending_state=fwg['status'])
         return fwg
 
-    def _ensure_update_firewall_policy(self, context, fwp_id):
+    def _ensure_update_firewall_policy(self, context: n_ctx.Context,
+                                       fwp_id: str) -> None:
         """Checks if the firewall policy can be updated
 
         Fetch firewall group associated to the policy and checks if they can be
@@ -111,7 +116,8 @@ class FirewallPluginV2(Firewallv2PluginBase):
         for fwg_id in list(set(ing_fwg_ids + eg_fwg_ids)):
             self._ensure_update_firewall_group(context, fwg_id)
 
-    def _ensure_update_firewall_rule(self, context, fwr_id):
+    def _ensure_update_firewall_rule(self, context: n_ctx.Context,
+                                     fwr_id: str) -> None:
         """Checks if the firewall rule can be updated
 
         Fetch firewall policy associated to the rule and checks if they can be
@@ -124,7 +130,8 @@ class FirewallPluginV2(Firewallv2PluginBase):
         for fwp_id in fwp_ids:
             self._ensure_update_firewall_policy(context, fwp_id)
 
-    def _validate_firewall_policies_for_firewall_group(self, context, fwg):
+    def _validate_firewall_policies_for_firewall_group(
+            self, context: n_ctx.Context, fwg: dict[str, typing.Any]) -> None:
         """Validate firewall group and policy owner
 
         Check if the firewall policy is not shared, it have the same project
@@ -141,8 +148,9 @@ class FirewallPluginV2(Firewallv2PluginBase):
                     raise f_exc.FirewallPolicyConflict(
                         firewall_policy_id=fwg[policy_type])
 
-    def _validate_ports_for_firewall_group(self, context, project_id,
-                                           fwg_ports):
+    def _validate_ports_for_firewall_group(
+            self, context: n_ctx.Context, project_id: str,
+            fwg_ports: list[str]) -> None:
         """Validate firewall group associated ports
 
         Check if the firewall group associated ports have the same project
@@ -168,7 +176,8 @@ class FirewallPluginV2(Firewallv2PluginBase):
             else:
                 raise f_exc.FirewallGroupPortInvalid(port_id=port_id)
 
-    def _is_supported_l2_port(self, context, port_id):
+    def _is_supported_l2_port(self, context: n_ctx.Context,
+                              port_id: str) -> bool:
         """Whether this l2 port is supported"""
 
         # Re-fetch to get up-to-date data from db
@@ -181,8 +190,12 @@ class FirewallPluginV2(Firewallv2PluginBase):
 
         return self.driver.is_supported_l2_port(port)
 
-    def _validate_if_firewall_group_on_ports(self, context, firewall_group,
-                                             id=None):
+    def _validate_if_firewall_group_on_ports(
+        self,
+        context: n_ctx.Context,
+        firewall_group: dict[str, typing.Any],
+        id: str | None = None
+    ) -> None:
         """Validate if ports are not associated with any firewall_group.
 
         If any of the ports in the list is already associated with
@@ -206,7 +219,9 @@ class FirewallPluginV2(Firewallv2PluginBase):
         if ports_in_use:
             raise f_exc.FirewallGroupPortInUse(port_ids=list(ports_in_use))
 
-    def _get_fwgs_with_policy(self, context, firewall_policy):
+    def _get_fwgs_with_policy(self, context: n_ctx.Context,
+                              firewall_policy: dict[str, typing.Any]
+                              ) -> tuple[list[str], list[str]]:
         """List firewall group IDs which use a firewall policy
 
         List all firewall group IDs which have the given firewall policy as
@@ -232,7 +247,9 @@ class FirewallPluginV2(Firewallv2PluginBase):
 
         return ingress_fwp_ids, egress_fwp_ids
 
-    def _get_policies_with_rule(self, context, firewall_rule):
+    def _get_policies_with_rule(self, context: n_ctx.Context,
+                                firewall_rule: dict[str, typing.Any]
+                                ) -> list[str]:
         filters = {
             'project_id': [firewall_rule['project_id']],
             'firewall_rules': [firewall_rule['id']],
@@ -240,7 +257,8 @@ class FirewallPluginV2(Firewallv2PluginBase):
         return [fwp['id'] for fwp in self.get_firewall_policies(
                     context, filters=filters)]
 
-    def _validate_insert_remove_rule_request(self, rule_info):
+    def _validate_insert_remove_rule_request(
+            self, rule_info: dict[str, typing.Any] | None) -> None:
         """Validate rule_info dict
 
         Check that all mandatory fields are present, otherwise raise
@@ -254,7 +272,13 @@ class FirewallPluginV2(Firewallv2PluginBase):
                 firewall_rule_id=rule_info['firewall_rule_id'])
 
     @registry.receives(resources.PORT, [events.AFTER_UPDATE])
-    def handle_update_port(self, resource, event, trigger, payload):
+    def handle_update_port(
+        self,
+        resource: typing.Any,
+        event: str,
+        trigger: typing.Any,
+        payload: typing.Any
+    ) -> None:
         context = payload.context
         original_port = payload.states[0]
         updated_port = payload.states[1]
@@ -304,7 +328,11 @@ class FirewallPluginV2(Firewallv2PluginBase):
     @log_helpers.log_method_call
     @db_base_plugin_common.convert_result_to_dict
     @db_api.CONTEXT_WRITER
-    def create_firewall_group(self, context, firewall_group):
+    def create_firewall_group(
+        self,
+        context: n_ctx.Context,
+        firewall_group: dict[str, typing.Any]
+    ) -> typing.Any:
         firewall_group = firewall_group['firewall_group']
         ports = firewall_group.get('ports', [])
 
@@ -320,7 +348,8 @@ class FirewallPluginV2(Firewallv2PluginBase):
 
     @log_helpers.log_method_call
     @db_api.CONTEXT_WRITER
-    def delete_firewall_group(self, context, id):
+    def delete_firewall_group(self, context: n_ctx.Context,
+                              id: str) -> None:
         # if no such group exists -> don't raise an exception according to
         # 80fe2ba1, return None
         try:
@@ -337,25 +366,40 @@ class FirewallPluginV2(Firewallv2PluginBase):
     @db_base_plugin_common.filter_fields
     @db_base_plugin_common.convert_result_to_dict
     @db_api.CONTEXT_READER
-    def get_firewall_group(self, context, id, fields=None):
+    def get_firewall_group(
+        self,
+        context: n_ctx.Context,
+        id: str,
+        fields: dict[str, typing.Any] | None = None
+    ) -> typing.Any:
         return self.driver.get_firewall_group(context, id)
 
     @log_helpers.log_method_call
     @db_base_plugin_common.filter_fields
     @db_base_plugin_common.convert_result_to_dict
     @db_api.CONTEXT_READER
-    def get_firewall_groups(self, context, filters=None, fields=None):
+    def get_firewall_groups(self, context: n_ctx.Context,
+                            filters: dict[str, typing.Any] | None = None,
+                            fields: dict[str, typing.Any] | None = None
+                            ) -> list[typing.Any]:
         return self.driver.get_firewall_groups(context, filters)
 
     @log_helpers.log_method_call
-    def get_firewall_groups_count(self, context, filters=None):
+    def get_firewall_groups_count(self, context: n_ctx.Context,
+                                  filters: dict[str, typing.Any] | None = None
+                                  ) -> int:
         filters = filters or {}
         return len(self.get_firewall_groups(context=context, filters=filters))
 
     @log_helpers.log_method_call
     @db_base_plugin_common.convert_result_to_dict
     @db_api.CONTEXT_WRITER
-    def update_firewall_group(self, context, id, firewall_group):
+    def update_firewall_group(
+        self,
+        context: n_ctx.Context,
+        id: str,
+        firewall_group: dict[str, typing.Any]
+    ) -> typing.Any:
         firewall_group = firewall_group['firewall_group']
         ports = firewall_group.get('ports', [])
 
@@ -376,33 +420,51 @@ class FirewallPluginV2(Firewallv2PluginBase):
     @log_helpers.log_method_call
     @db_base_plugin_common.convert_result_to_dict
     @db_api.CONTEXT_WRITER
-    def create_firewall_policy(self, context, firewall_policy):
+    def create_firewall_policy(
+        self,
+        context: n_ctx.Context,
+        firewall_policy: dict[str, typing.Any]
+    ) -> typing.Any:
         firewall_policy = firewall_policy['firewall_policy']
         return self.driver.create_firewall_policy(context, firewall_policy)
 
     @log_helpers.log_method_call
     @db_api.CONTEXT_WRITER
-    def delete_firewall_policy(self, context, id):
+    def delete_firewall_policy(self, context: n_ctx.Context,
+                               id: str) -> None:
         self.driver.delete_firewall_policy(context, id)
 
     @log_helpers.log_method_call
     @db_base_plugin_common.filter_fields
     @db_base_plugin_common.convert_result_to_dict
     @db_api.CONTEXT_READER
-    def get_firewall_policy(self, context, id, fields=None):
+    def get_firewall_policy(
+        self,
+        context: n_ctx.Context,
+        id: str,
+        fields: dict[str, typing.Any] | None = None
+    ) -> typing.Any:
         return self.driver.get_firewall_policy(context, id)
 
     @log_helpers.log_method_call
     @db_base_plugin_common.filter_fields
     @db_base_plugin_common.convert_result_to_dict
     @db_api.CONTEXT_READER
-    def get_firewall_policies(self, context, filters=None, fields=None):
+    def get_firewall_policies(self, context: n_ctx.Context,
+                              filters: dict[str, typing.Any] | None = None,
+                              fields: dict[str, typing.Any] | None = None
+                              ) -> list[typing.Any]:
         return self.driver.get_firewall_policies(context, filters)
 
     @log_helpers.log_method_call
     @db_base_plugin_common.convert_result_to_dict
     @db_api.CONTEXT_WRITER
-    def update_firewall_policy(self, context, id, firewall_policy):
+    def update_firewall_policy(
+        self,
+        context: n_ctx.Context,
+        id: str,
+        firewall_policy: dict[str, typing.Any]
+    ) -> typing.Any:
         firewall_policy = firewall_policy['firewall_policy']
         self._ensure_update_firewall_policy(context, id)
         return self.driver.update_firewall_policy(context, id, firewall_policy)
@@ -411,33 +473,51 @@ class FirewallPluginV2(Firewallv2PluginBase):
     @log_helpers.log_method_call
     @db_base_plugin_common.convert_result_to_dict
     @db_api.CONTEXT_WRITER
-    def create_firewall_rule(self, context, firewall_rule):
+    def create_firewall_rule(
+        self,
+        context: n_ctx.Context,
+        firewall_rule: dict[str, typing.Any]
+    ) -> typing.Any:
         firewall_rule = firewall_rule['firewall_rule']
         return self.driver.create_firewall_rule(context, firewall_rule)
 
     @log_helpers.log_method_call
     @db_api.CONTEXT_WRITER
-    def delete_firewall_rule(self, context, id):
+    def delete_firewall_rule(self, context: n_ctx.Context,
+                             id: str) -> None:
         self.driver.delete_firewall_rule(context, id)
 
     @log_helpers.log_method_call
     @db_base_plugin_common.filter_fields
     @db_base_plugin_common.convert_result_to_dict
     @db_api.CONTEXT_READER
-    def get_firewall_rule(self, context, id, fields=None):
+    def get_firewall_rule(
+        self,
+        context: n_ctx.Context,
+        id: str,
+        fields: dict[str, typing.Any] | None = None
+    ) -> typing.Any:
         return self.driver.get_firewall_rule(context, id)
 
     @log_helpers.log_method_call
     @db_base_plugin_common.filter_fields
     @db_base_plugin_common.convert_result_to_dict
     @db_api.CONTEXT_READER
-    def get_firewall_rules(self, context, filters=None, fields=None):
+    def get_firewall_rules(self, context: n_ctx.Context,
+                           filters: dict[str, typing.Any] | None = None,
+                           fields: dict[str, typing.Any] | None = None
+                           ) -> list[typing.Any]:
         return self.driver.get_firewall_rules(context, filters)
 
     @log_helpers.log_method_call
     @db_base_plugin_common.convert_result_to_dict
     @db_api.CONTEXT_WRITER
-    def update_firewall_rule(self, context, id, firewall_rule):
+    def update_firewall_rule(
+        self,
+        context: n_ctx.Context,
+        id: str,
+        firewall_rule: dict[str, typing.Any]
+    ) -> typing.Any:
         firewall_rule = firewall_rule['firewall_rule']
         self._ensure_update_firewall_rule(context, id)
         return self.driver.update_firewall_rule(context, id, firewall_rule)
@@ -445,7 +525,8 @@ class FirewallPluginV2(Firewallv2PluginBase):
     @log_helpers.log_method_call
     @db_base_plugin_common.convert_result_to_dict
     @db_api.CONTEXT_WRITER
-    def insert_rule(self, context, policy_id, rule_info):
+    def insert_rule(self, context: n_ctx.Context, policy_id: str,
+                    rule_info: dict[str, typing.Any]) -> typing.Any:
         self._ensure_update_firewall_policy(context, policy_id)
         self._validate_insert_remove_rule_request(rule_info)
         return self.driver.insert_rule(context, policy_id, rule_info)
@@ -453,7 +534,8 @@ class FirewallPluginV2(Firewallv2PluginBase):
     @log_helpers.log_method_call
     @db_base_plugin_common.convert_result_to_dict
     @db_api.CONTEXT_WRITER
-    def remove_rule(self, context, policy_id, rule_info):
+    def remove_rule(self, context: n_ctx.Context, policy_id: str,
+                    rule_info: dict[str, typing.Any]) -> typing.Any:
         self._ensure_update_firewall_policy(context, policy_id)
         self._validate_insert_remove_rule_request(rule_info)
         return self.driver.remove_rule(context, policy_id, rule_info)

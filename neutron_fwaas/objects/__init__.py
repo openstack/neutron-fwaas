@@ -11,5 +11,5 @@
 #    under the License.
 
 
-def register_objects():
+def register_objects() -> None:
     from neutron_fwaas.objects import firewall_v2  # noqa: F401

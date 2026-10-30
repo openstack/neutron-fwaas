@@ -30,7 +30,7 @@ revision = '1007f519ea46'
 down_revision = 'fd38cd995cc0'
 
 
-def schema_has_table(table_name):
+def schema_has_table(table_name: str) -> bool:
     """Check whether the specified table exists in the current schema.
 
     This method cannot be executed in offline mode.
@@ -44,7 +44,7 @@ def schema_has_table(table_name):
 # We'll eventually make this a no-op migration once all the tables are
 # deleted. Now (2026.2) we are deleting the creation of the following
 # tables. In 2028.2 we'll be able to make this migration a no-op.
-def upgrade():
+def upgrade() -> None:
     table_names = [
         'cisco_firewall_associations',
         'firewall_router_associations',

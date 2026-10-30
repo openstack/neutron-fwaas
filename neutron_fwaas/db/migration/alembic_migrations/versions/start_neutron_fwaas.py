@@ -26,5 +26,5 @@ revision = 'start_neutron_fwaas'
 down_revision = None
 
 
-def upgrade():
+def upgrade() -> None:
     pass

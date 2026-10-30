@@ -34,7 +34,7 @@ down_revision = '6941ce70131e'
 LOG = logging.getLogger(__name__)
 
 
-def upgrade():
+def upgrade() -> None:
     bind = op.get_bind()
     insp = reflection.Inspector.from_engine(bind.engine)
     if 'firewall_group_port_associations_v2' not in insp.get_table_names():

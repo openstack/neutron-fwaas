@@ -21,6 +21,8 @@ Create Date: 2017-01-26 23:47:42.795504
 
 """
 
+import typing
+
 from alembic import op
 from neutron_lib.db import constants as db_constants
 from neutron_lib import exceptions
@@ -41,7 +43,7 @@ class DuplicateDefaultFirewallGroup(exceptions.Conflict):
                 "before upgrading the database.") % const.DEFAULT_FWG
 
 
-def upgrade():
+def upgrade() -> None:
     op.create_table(
         'default_firewall_groups',
         sa.Column('project_id',
@@ -55,7 +57,7 @@ def upgrade():
                                 ['firewall_groups_v2.id'], ondelete="CASCADE"))
 
 
-def check_sanity(connection):
+def check_sanity(connection: typing.Any) -> list[typing.Any] | None:
     # check for already existing firewall groups with name == DEFAULT_FWG
     insp = sa.engine.reflection.Inspector.from_engine(connection)
     if 'firewall_groups_v2' not in insp.get_table_names():
@@ -65,3 +67,4 @@ def check_sanity(connection):
         resources.FIREWALL_GROUP.name == const.DEFAULT_FWG).first()
     if default_fwg:
         raise DuplicateDefaultFirewallGroup()
+    return None

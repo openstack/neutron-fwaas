@@ -36,7 +36,7 @@ down_revision = '4b47ea298795'
 neutron_milestone = [migration.NEWTON]
 
 
-def get_enum():
+def get_enum() -> sa.Enum:
     engine = op.get_bind().engine
     # In PostgreSQL types created separately, so if type was already created in
     # 4b47ea298795_add_reject_rule it should be created one time.
@@ -50,7 +50,7 @@ def get_enum():
                        name='firewallrules_action')
 
 
-def upgrade():
+def upgrade() -> None:
 
     op.create_table(
         'firewall_policies_v2',

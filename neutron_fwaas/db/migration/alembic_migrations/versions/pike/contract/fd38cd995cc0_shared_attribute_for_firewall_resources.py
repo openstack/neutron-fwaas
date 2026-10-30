@@ -28,7 +28,7 @@ down_revision = 'f83a0b2964d0'
 depends_on = ('d6a12e637e28',)
 
 
-def upgrade():
+def upgrade() -> None:
     op.alter_column('firewall_rules_v2', 'public', new_column_name='shared',
                     existing_type=sa.Boolean)
     op.alter_column('firewall_groups_v2', 'public', new_column_name='shared',

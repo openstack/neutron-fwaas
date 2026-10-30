@@ -21,6 +21,8 @@ Create Date: 2017-11-08 15:55:40.990272
 
 """
 
+import typing
+
 from alembic import op
 from neutron_lib import exceptions
 import sqlalchemy as sa
@@ -45,14 +47,14 @@ class DuplicatePortRecordinFirewallGroupPortAssociation(exceptions.Conflict):
                 "upgrading the database.")
 
 
-def upgrade():
+def upgrade() -> None:
     op.create_unique_constraint(
         'uniq_firewallgroupportassociation0port_id',
         'firewall_group_port_associations_v2',
         ['port_id'])
 
 
-def check_sanity(connection):
+def check_sanity(connection: typing.Any) -> None:
     duplicated_port_ids = (
         get_duplicate_port_records_in_fwg_port_association(connection))
     if duplicated_port_ids:
@@ -60,7 +62,8 @@ def check_sanity(connection):
             port_id=",".join(duplicated_port_ids))
 
 
-def get_duplicate_port_records_in_fwg_port_association(connection):
+def get_duplicate_port_records_in_fwg_port_association(
+        connection: typing.Any) -> list:
     insp = sa.engine.reflection.Inspector.from_engine(connection)
     if 'firewall_group_port_associations_v2' not in insp.get_table_names():
         return []

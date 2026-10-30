@@ -12,6 +12,8 @@
 #    License for the specific language governing permissions and limitations
 #    under the License.
 
+import typing
+
 from logging import config as logging_config
 
 from alembic import context
@@ -31,7 +33,7 @@ if config.config_file_name is not None:
 target_metadata = model_base.BASEV2.metadata
 
 
-def set_mysql_engine():
+def set_mysql_engine() -> None:
     try:
         mysql_engine = neutron_config.command.mysql_engine
     except cfg.NoSuchOptError:
@@ -42,7 +44,7 @@ def set_mysql_engine():
                     model_base.BASEV2.__table_args__['mysql_engine'])
 
 
-def run_migrations_offline():
+def run_migrations_offline() -> None:
     set_mysql_engine()
 
     kwargs = dict()
@@ -58,12 +60,12 @@ def run_migrations_offline():
 
 
 @event.listens_for(sa.Table, 'after_parent_attach')
-def set_storage_engine(target, parent):
+def set_storage_engine(target: typing.Any, parent: typing.Any) -> None:
     if MYSQL_ENGINE:
         target.kwargs['mysql_engine'] = MYSQL_ENGINE
 
 
-def run_migrations_online():
+def run_migrations_online() -> None:
     set_mysql_engine()
     engine = session.create_engine(neutron_config.database.connection)
 

@@ -30,5 +30,5 @@ down_revision = 'kilo'
 branch_labels = (constants.EXPAND_BRANCH,)
 
 
-def upgrade():
+def upgrade() -> None:
     pass

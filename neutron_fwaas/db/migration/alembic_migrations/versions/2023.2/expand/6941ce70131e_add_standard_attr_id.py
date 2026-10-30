@@ -21,6 +21,8 @@ Create Date: 2022-12-01 04:19:57.324584
 
 """
 
+import typing
+
 from alembic import op
 import sqlalchemy as sa
 
@@ -37,7 +39,7 @@ standardattrs = sa.Table(
     sa.Column('description', sa.String(length=255), nullable=True))
 
 
-def generate_records_for_existing(table):
+def generate_records_for_existing(table: typing.Any) -> None:
     model = sa.Table(table, sa.MetaData(),
                      sa.Column('id', sa.String(length=36), nullable=False),
                      sa.Column('description', sa.String(length=255),
@@ -46,7 +48,7 @@ def generate_records_for_existing(table):
                                nullable=True))
     session = sa.orm.Session(bind=op.get_bind())
     for row in session.query(model):
-        res = session.execute(
+        res: typing.Any = session.execute(
             standardattrs.insert().values(resource_type=table,
                                           description=row[1])
         )
@@ -58,7 +60,7 @@ def generate_records_for_existing(table):
     session.commit()
 
 
-def upgrade():
+def upgrade() -> None:
     for table in tables:
         op.add_column(table, sa.Column('standard_attr_id', sa.BigInteger(),
                                        nullable=True))

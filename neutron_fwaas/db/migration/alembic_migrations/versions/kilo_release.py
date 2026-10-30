@@ -24,6 +24,6 @@ revision = 'kilo'
 down_revision = 'start_neutron_fwaas'
 
 
-def upgrade():
+def upgrade() -> None:
     """A no-op migration for marking the Kilo release."""
     pass

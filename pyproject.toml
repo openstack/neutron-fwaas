@@ -91,71 +91,9 @@ pretty = true
 show_error_context = true
 show_column_numbers = true
 disallow_incomplete_defs = true
+disallow_untyped_defs = true
 warn_unused_ignores = true
 # remove gradually as progress is made
 disable_error_code = ["import-untyped", "var-annotated"]
 files = ["neutron_fwaas"]
 exclude = "(?x)(^neutron_fwaas/tests/|^neutron_fwaas/privileged/tests/)"
-
-# Modules listed here are fully annotated; keep it that way. Add a module (or
-# package glob) once it passes, and never remove one. Once everything outside
-# the tests is listed, move these options to the global section.
-[[tool.mypy.overrides]]
-module = [
-    "neutron_fwaas._i18n",
-    "neutron_fwaas.cmd.upgrade_checks.checks",
-    "neutron_fwaas.common.exceptions",
-    "neutron_fwaas.common.fwaas_constants",
-    "neutron_fwaas.common.resources",
-    "neutron_fwaas.common.utils",
-    "neutron_fwaas.db.firewall.v2.firewall_db_v2",
-    "neutron_fwaas.db.firewall.v2.models",
-    "neutron_fwaas.db.models.head",
-    "neutron_fwaas.extensions.firewall_v2",
-    "neutron_fwaas.objects.firewall_v2",
-    "neutron_fwaas.opts",
-    "neutron_fwaas.policies",
-    "neutron_fwaas.policies.firewall_group",
-    "neutron_fwaas.policies.firewall_policy",
-    "neutron_fwaas.policies.firewall_rule",
-    "neutron_fwaas.privileged",
-    "neutron_fwaas.privileged.netfilter_log.libnetfilter_log",
-    "neutron_fwaas.privileged.netlink_constants",
-    "neutron_fwaas.privileged.netlink_lib",
-    "neutron_fwaas.privileged.utils",
-    "neutron_fwaas.services.firewall.rpc.serialization",
-    "neutron_fwaas.services.firewall.service_drivers.agents.agents",
-    "neutron_fwaas.services.firewall.service_drivers.agents.drivers.conntrack_base",
-    "neutron_fwaas.services.firewall.service_drivers.agents.drivers.fwaas_base_v2",
-    "neutron_fwaas.services.firewall.service_drivers.agents.drivers.linux.iptables_fwaas_v2",
-    "neutron_fwaas.services.firewall.service_drivers.agents.drivers.linux.l2.driver_base",
-    "neutron_fwaas.services.firewall.service_drivers.agents.drivers.linux.legacy_conntrack",
-    "neutron_fwaas.services.firewall.service_drivers.agents.drivers.linux.netlink_conntrack",
-    "neutron_fwaas.services.firewall.service_drivers.agents.drivers.linux.l2.noop.noop_driver",
-    "neutron_fwaas.services.firewall.service_drivers.agents.drivers.linux.l2.openvswitch_firewall.constants",
-    "neutron_fwaas.services.firewall.service_drivers.agents.drivers.linux.l2.openvswitch_firewall.exceptions",
-    "neutron_fwaas.services.firewall.service_drivers.agents.drivers.linux.l2.openvswitch_firewall.firewall",
-    "neutron_fwaas.services.firewall.service_drivers.agents.drivers.linux.l2.openvswitch_firewall.rules",
-    "neutron_fwaas.services.firewall.service_drivers.agents.firewall_agent_api",
-    "neutron_fwaas.services.firewall.service_drivers.agents.firewall_service",
-    "neutron_fwaas.services.firewall.service_drivers.agents.l2.fwaas_v2",
-    "neutron_fwaas.services.firewall.service_drivers.agents.l3reference.firewall_l3_agent_v2",
-    "neutron_fwaas.services.firewall.service_drivers.driver_api",
-    "neutron_fwaas.services.firewall.service_drivers.ovn.acl",
-    "neutron_fwaas.services.firewall.service_drivers.ovn.constants",
-    "neutron_fwaas.services.firewall.service_drivers.ovn.exceptions",
-    "neutron_fwaas.services.firewall.service_drivers.ovn.firewall_l3_driver",
-    "neutron_fwaas.services.firewall.service_drivers.ovn.ovn_db_sync",
-    "neutron_fwaas.services.logapi.agents.drivers.iptables.driver",
-    "neutron_fwaas.services.logapi.agents.drivers.iptables.log",
-    "neutron_fwaas.services.logapi.agents.l3.fwg_log",
-    "neutron_fwaas.services.logapi.common.fwg_callback",
-    "neutron_fwaas.services.logapi.common.log_db_api",
-    "neutron_fwaas.services.logapi.common.port_callback",
-    "neutron_fwaas.services.logapi.constants",
-    "neutron_fwaas.services.logapi.exceptions",
-    "neutron_fwaas.services.logapi.fwg_validate",
-    "neutron_fwaas.services.logapi.rpc.log_server",
-    "neutron_fwaas.version",
-]
-disallow_untyped_defs = true
