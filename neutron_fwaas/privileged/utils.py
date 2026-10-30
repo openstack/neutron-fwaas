@@ -13,6 +13,7 @@
 #    License for the specific language governing permissions and limitations
 #    under the License.
 
+from collections.abc import Generator
 import contextlib
 import os
 
@@ -32,7 +33,7 @@ class BackInNamespaceExit(SystemExit):
 
 
 @contextlib.contextmanager
-def in_namespace(namespace):
+def in_namespace(namespace: str | None) -> Generator[None, None, None]:
     """Move current process in a specific namespace.
 
     This contextmanager moves current process in a specific namespace and

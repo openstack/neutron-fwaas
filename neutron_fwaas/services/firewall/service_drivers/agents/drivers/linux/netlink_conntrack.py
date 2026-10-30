@@ -21,8 +21,6 @@ from oslo_log import log as logging
 from neutron_fwaas.privileged import netlink_lib as nl_lib
 from neutron_fwaas.services.firewall.service_drivers.agents.drivers import\
     conntrack_base
-from neutron_fwaas.services.firewall.service_drivers.agents.drivers.\
-    conntrack_base import ConntrackEntry
 
 LOG = logging.getLogger(__name__)
 
@@ -51,8 +49,8 @@ class ConntrackNetlink(conntrack_base.ConntrackDriverBase):
     def _get_entries_to_delete(
         self,
         rule_filters: list[tuple[typing.Any, ...]],
-        entries: list[ConntrackEntry]
-    ) -> list[ConntrackEntry]:
+        entries: list[tuple[int | str, ...]]
+    ) -> list[tuple[int | str, ...]]:
         """Specify conntrack entries to delete
 
         :param rule_filters: List of filters parsed from firewall rules
@@ -110,7 +108,7 @@ class ConntrackNetlink(conntrack_base.ConntrackDriverBase):
 
     @staticmethod
     def _compare_entry_and_rule(rule_filter: tuple[typing.Any, ...],
-                               entry: ConntrackEntry) -> int:
+                               entry: tuple[int | str, ...]) -> int:
         """Define that the entry should be deleted or not
 
         :param rule_filter: filter that is parsed from a firewall rule

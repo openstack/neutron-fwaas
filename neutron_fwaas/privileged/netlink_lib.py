@@ -37,6 +37,7 @@
 
 import ctypes
 from ctypes import util
+import typing
 
 from oslo_log import log as logging
 
@@ -124,7 +125,7 @@ class ConntrackOpenFailedExit(SystemExit):
 
 
 class ConntrackManager:
-    def __init__(self, family_socket=None):
+    def __init__(self, family_socket: int | None = None) -> None:
         self.family_socket = family_socket
         self.set_functions = {
             'src': {4: nfct.nfct_set_attr,
@@ -146,22 +147,27 @@ class ConntrackManager:
             'dport': {4: nfct.nfct_set_attr_u16,
                       6: nfct.nfct_set_attr_u16}, }
 
-        self.converters = {'src': bytes,
-                           'dst': bytes,
-                           'ipversion': nl_constants.IPVERSION_SOCKET.get,
-                           'protocol': constants.IP_PROTOCOL_MAP.get,
-                           'code': int,
-                           'type': int,
-                           'id': libc.htons,
-                           'sport': libc.htons,
-                           'dport': libc.htons, }
+        self.converters: dict[str, typing.Callable[..., typing.Any]] = {
+            'src': bytes,
+            'dst': bytes,
+            'ipversion': nl_constants.IPVERSION_SOCKET.get,
+            'protocol': constants.IP_PROTOCOL_MAP.get,
+            'code': int,
+            'type': int,
+            'id': libc.htons,
+            'sport': libc.htons,
+            'dport': libc.htons, }
 
-    def list_entries(self):
+    def list_entries(self) -> list[str]:
         entries = []
         raw_entry = ctypes.create_string_buffer(nl_constants.BUFFER)
 
         @NFCT_CALLBACK
-        def callback(type_, conntrack, data):
+        def callback(
+            type_: int,
+            conntrack: typing.Any,
+            data: typing.Any
+        ) -> int:
             nfct.nfct_snprintf(raw_entry, nl_constants.BUFFER,
                                conntrack, type_,
                                nl_constants.NFCT_O_PLAIN,
@@ -177,7 +183,7 @@ class ConntrackManager:
         self._query(nl_constants.NFCT_Q_DUMP, data_ref)
         return entries
 
-    def delete_entries(self, entries):
+    def delete_entries(self, entries: list[dict[str, typing.Any]]) -> None:
         conntrack = nfct.nfct_new()
         try:
             for entry in entries:
@@ -190,25 +196,27 @@ class ConntrackManager:
         finally:
             nfct.nfct_destroy(conntrack)
 
-    def flush_entries(self):
+    def flush_entries(self) -> None:
         data_ref = self._get_ref(self.family_socket or
                                  nl_constants.IPVERSION_SOCKET[4])
         self._query(nl_constants.NFCT_Q_FLUSH, data_ref)
 
-    def _query(self, query_type, query_data):
+    def _query(self, query_type: int, query_data: typing.Any) -> None:
         result = nfct.nfct_query(self.conntrack_handler, query_type,
                                  query_data)
         if result == nl_constants.NFCT_CB_FAILURE:
             LOG.warning("Netlink query failed")
 
-    def _convert_text_to_binary(self, source, addr_family):
+    def _convert_text_to_binary(self, source: str,
+                                addr_family: int) -> bytes:
         dest = ctypes.create_string_buffer(
             nl_constants.IPVERSION_BUFFER[addr_family])
         libc.inet_pton(nl_constants.IPVERSION_SOCKET[addr_family],
                        source.encode('utf-8'), dest)
         return dest.raw
 
-    def _set_attributes(self, conntrack, entry):
+    def _set_attributes(self, conntrack: typing.Any,
+                        entry: dict[str, typing.Any]) -> None:
         ipversion = entry.get('ipversion', 4)
         for attr, value in entry.items():
             set_function = self.set_functions[attr][ipversion]
@@ -219,14 +227,15 @@ class ConntrackManager:
                 value = self._convert_text_to_binary(value, ipversion)
             set_function(conntrack, target, converter(value))
 
-    def _callback_register(self, message_type, callback_func, data):
+    def _callback_register(self, message_type: int, callback_func: typing.Any,
+                           data: typing.Any) -> None:
         nfct.nfct_callback_register(self.conntrack_handler,
                                     message_type, callback_func, data)
 
-    def _get_ref(self, data):
+    def _get_ref(self, data: int) -> typing.Any:
         return ctypes.byref(ctypes.c_int(data))
 
-    def __enter__(self):
+    def __enter__(self) -> typing.Self:
         self.conntrack_handler = nfct.nfct_open(
                 nl_constants.CONNTRACK,
                 nl_constants.NFNL_SUBSYS_CTNETLINK)
@@ -236,11 +245,12 @@ class ConntrackManager:
             raise ConntrackOpenFailedExit(msg)
         return self
 
-    def __exit__(self, *args):
+    def __exit__(self, *args: typing.Any) -> None:
         nfct.nfct_close(self.conntrack_handler)
 
 
-def _parse_entry(entry, ipversion):
+def _parse_entry(entry: list[str],
+                 ipversion: int) -> tuple[int | str, ...]:
     """Parse entry from text to Python tuple
 
     :param entry: conntrack entry in text
@@ -251,7 +261,7 @@ def _parse_entry(entry, ipversion):
     and compare with firewall rule
     """
     protocol = entry[1]
-    parsed_entry = [ipversion, protocol]
+    parsed_entry: list[typing.Any] = [ipversion, protocol]
     for attr, position in ATTR_POSITIONS[protocol]:
         val = entry[position].partition('=')[2]
         parsed_entry.append(int(val) if attr in ['sport', 'dport', 'type',
@@ -260,7 +270,7 @@ def _parse_entry(entry, ipversion):
 
 
 @privileged.default.entrypoint
-def flush_entries(namespace=None):
+def flush_entries(namespace: str | None = None) -> None:
     """Delete all conntrack entries
 
     :param namespace: namespace to delete conntrack entries
@@ -274,7 +284,8 @@ def flush_entries(namespace=None):
 
 
 @privileged.default.entrypoint
-def list_entries(namespace=None):
+def list_entries(namespace: str | None = None
+                 ) -> list[tuple[int | str, ...]]:
     """List and parse all conntrack entries
 
     :param namespace: namespace to get conntrack entries
@@ -294,7 +305,8 @@ def list_entries(namespace=None):
 
 
 @privileged.default.entrypoint
-def delete_entries(entries, namespace=None):
+def delete_entries(entries: list[tuple[int | str, ...]],
+                   namespace: str | None = None) -> None:
     """Delete selected entries
 
     :param entries: list of parsed (as tuple) entries to delete
@@ -303,7 +315,8 @@ def delete_entries(entries, namespace=None):
     """
     entry_args = []
     for entry in entries:
-        entry_arg = {'ipversion': entry[0], 'protocol': entry[1]}
+        entry_arg: dict[str, typing.Any] = {'ipversion': entry[0],
+                                            'protocol': entry[1]}
         for idx, attr in enumerate(ATTR_POSITIONS[entry_arg['protocol']]):
             entry_arg[attr[0]] = entry[idx + 2]
         entry_args.append(entry_arg)

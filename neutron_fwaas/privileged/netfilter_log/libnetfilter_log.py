@@ -18,6 +18,7 @@ import socket
 import struct
 import threading
 import time
+import typing
 import zmq
 
 import cffi
@@ -98,11 +99,11 @@ int nflog_get_payload(struct nflog_data *nfad, char **data);
 char *nflog_get_prefix(struct nflog_data *nfad);
 '''
 
-ffi = None
-libnflog = None
+ffi: typing.Any = None
+libnflog: typing.Any = None
 
 
-def init_library():
+def init_library() -> tuple[typing.Any, typing.Any]:
     """Load libnetfilter_log library"""
 
     global ffi
@@ -123,7 +124,7 @@ def init_library():
 ffi, libnflog = init_library()
 
 
-def _payload(nfa):
+def _payload(nfa: typing.Any) -> bytes | None:
     buf = ffi.new('char **')
     pkt_len = libnflog.nflog_get_payload(nfa, buf)
     if pkt_len <= 0:
@@ -131,7 +132,7 @@ def _payload(nfa):
     return ffi.buffer(buf[0], pkt_len)[:]
 
 
-def decode(nfa):
+def decode(nfa: typing.Any) -> dict[str, str]:
     """This function analyses nflog packet by using os-ken packet library."""
 
     prefix = ffi.string(libnflog.nflog_get_prefix(nfa))
@@ -174,56 +175,57 @@ def decode(nfa):
 class NFLogWrapper:
     """A wrapper for libnetfilter_log api"""
 
-    _instance = None
+    _instance: 'NFLogWrapper | None' = None
 
-    def __init__(self):
-        self.nflog_g_hanldes = {}
+    def __init__(self) -> None:
+        self.nflog_g_hanldes: dict[int, typing.Any] = {}
 
     @classmethod
     @runtime.synchronized("nflog-wrapper")
-    def _create_instance(cls):
+    def _create_instance(cls) -> None:
         if not cls.has_instance():
             cls._instance = cls()
 
     @classmethod
-    def has_instance(cls):
+    def has_instance(cls) -> bool:
         return cls._instance is not None
 
     @classmethod
-    def clear_instance(cls):
+    def clear_instance(cls) -> None:
         cls._instance = None
 
     @classmethod
-    def get_instance(cls):
+    def get_instance(cls) -> 'NFLogWrapper':
         # double checked locking
         if not cls.has_instance():
             cls._create_instance()
+        assert cls._instance is not None
         return cls._instance
 
-    def open(self):
+    def open(self) -> None:
         self.nflog_handle = libnflog.nflog_open()
         if not self.nflog_handle:
             msg = _("Could not open nflog handle")
             raise Exception(msg)
         self._bind_pf()
 
-    def close(self):
+    def close(self) -> None:
         if self.nflog_handle:
             libnflog.nflog_close(self.nflog_handle)
 
-    def bind_group(self, group):
+    def bind_group(self, group: int) -> None:
         g_handle = libnflog.nflog_bind_group(self.nflog_handle, group)
         if g_handle:
             self.nflog_g_hanldes[group] = g_handle
             self._set_mode(g_handle, 0x2, 0xffff)
             self._set_callback(g_handle, self.cb)
 
-    def _bind_pf(self):
+    def _bind_pf(self) -> None:
         for pf in (socket.AF_INET, socket.AF_INET6):
             libnflog.nflog_unbind_pf(self.nflog_handle, pf)
             libnflog.nflog_bind_pf(self.nflog_handle, pf)
 
-    def unbind_group(self, group):
+    def unbind_group(self, group: int) -> None:
         try:
             g_handle = self.nflog_g_hanldes[group]
             if g_handle:
@@ -231,14 +233,19 @@ class NFLogWrapper:
         except Exception:
             pass
 
-    def _set_mode(self, g_handle, mode, len):
+    def _set_mode(self, g_handle: typing.Any, mode: int, len: int) -> None:
         ret = libnflog.nflog_set_mode(g_handle, mode, len)
         if ret != 0:
             msg = _("Could not set mode for nflog")
             raise Exception(msg)
 
-    @ffi.callback("nflog_callback")  # type: ignore[union-attr]
-    def cb(gh, nfmsg, nfa, data):
+    @ffi.callback("nflog_callback")
+    def cb(
+        gh: typing.Any,
+        nfmsg: typing.Any,
+        nfa: typing.Any,
+        data: typing.Any
+    ) -> int:
         ev = decode(nfa)
         msg = jsonutils.dumps(ev) + '\n'
         ctx = zmq.Context(1)
@@ -248,14 +255,14 @@ class NFLogWrapper:
         pub.close()
         return 0
 
-    def _set_callback(self, g_handle, cb):
+    def _set_callback(self, g_handle: typing.Any, cb: typing.Any) -> None:
 
         ret = libnflog.nflog_callback_register(g_handle, cb, ffi.NULL)
         if ret != 0:
             msg = _("Could not set callback for nflog")
             raise Exception(msg)
 
-    def run_loop(self):
+    def run_loop(self) -> None:
         fd = libnflog.nflog_fd(self.nflog_handle)
         buff = ffi.new('char[]', 4096)
         while True:
@@ -271,15 +278,16 @@ class NFLogWrapper:
                 libnflog.nflog_handle_packet(self.nflog_handle, buff, pkt_len)
             time.sleep(1.0)
 
-    def start(self):
+    def start(self) -> int:
         nflog_process = multiprocessing.Process(target=self.run_loop)
         nflog_process.daemon = True
         nflog_process.start()
+        assert nflog_process.pid is not None
         return nflog_process.pid
 
 
 @privileged.default.entrypoint
-def run_nflog(namespace=None, group=0):
+def run_nflog(namespace: str | None = None, group: int = 0) -> int:
     """Run a nflog process under a namespace
 
     This process will listen nflog packets, which are sent from kernel to
@@ -307,16 +315,16 @@ def run_nflog(namespace=None, group=0):
 class NFLogApp:
     """Log application for handling nflog packets"""
 
-    callback = None
+    callback: typing.Any | None = None
 
-    def register_packet_handler(self, caller):
+    def register_packet_handler(self, caller: typing.Any) -> None:
         self.callback = caller
 
-    def unregister_packet_handler(self):
+    def unregister_packet_handler(self) -> None:
         self.callback = None
 
-    def start(self):
-        def loop():
+    def start(self) -> None:
+        def loop() -> None:
             while True:
                 if self.callback:
                     ctx = zmq.Context(1)
