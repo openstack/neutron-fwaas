@@ -278,8 +278,9 @@ class FWaaSV2AgentExtension(l2_extension.L2AgentExtension):
         """Handles RPC from plugin to create a firewall group. """
 
         add_ports = self._get_firewall_group_ports(fwg, host)
+        status: str | None
         if not add_ports:
-            status: str | None = nl_const.INACTIVE
+            status = nl_const.INACTIVE
         else:
             ret = self._apply_fwg_rules(fwg, add_ports, event)
 

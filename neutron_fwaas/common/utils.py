@@ -73,8 +73,9 @@ def get_port_range_from_min_max_ports(
         min_port: int | None, max_port: int | None) -> str | None:
     if not min_port:
         return None
+    if max_port is None:
+        max_port = min_port
     if min_port == max_port:
         return str(min_port)
-    assert max_port is not None
     validate_fwr_port_range(min_port, max_port)
     return '{}:{}'.format(min_port, max_port)

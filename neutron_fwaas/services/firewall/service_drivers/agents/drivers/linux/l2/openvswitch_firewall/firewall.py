@@ -409,7 +409,8 @@ class OVSFirewallDriver(driver_base.FirewallL2DriverBase):
             return
 
         old_of_port = self.get_ofport(port)
-        assert old_of_port is not None
+        if old_of_port is None:
+            raise exceptions.OVSPortOfPortNotFound(port_id=port['device'])
         of_port = self.get_or_create_ofport(port)
         # TODO(jlibosva): Handle firewall blink
         self.delete_all_port_flows(old_of_port)
@@ -427,10 +428,12 @@ class OVSFirewallDriver(driver_base.FirewallL2DriverBase):
         """
         if self.is_port_managed(port):
             of_port = self.get_ofport(port)
-            assert of_port is not None
+            if of_port is None:
+                raise exceptions.OVSPortOfPortNotFound(port_id=port['device'])
             self.delete_all_port_flows(of_port)
             self.fwg_port_map.remove_port(of_port)
-            assert of_port.fw_group is not None
+            if of_port.fw_group is None:
+                raise exceptions.OVSPortFWGNotFound(port_id=of_port.id)
             self._schedule_fwg_deletion_maybe(of_port.fw_group.id)
 
     # NOTE(ivasilevskaya) That's a copy-paste from neutron ovsfw driver
@@ -997,7 +1000,8 @@ class OVSFirewallDriver(driver_base.FirewallL2DriverBase):
                       'source_port_range_max')
 
         # add direction field
-        assert port.fw_group is not None
+        if port.fw_group is None:
+            raise exceptions.OVSPortFWGNotFound(port_id=port.id)
         offset = len(port.fw_group.ingress_rules) - 1
         for rule in port.fw_group.ingress_rules:
             inject_fields(rule, lib_const.INGRESS_DIRECTION, offset)

@@ -24,3 +24,11 @@ class OVSFWaaSPortNotFound(exceptions.NeutronException):
 
 class OVSFWaaSTagNotFound(exceptions.NeutronException):
     message = _("Cannot get vlan tag for port %(port_id)s.")
+
+
+class OVSPortOfPortNotFound(exceptions.NeutronException):
+    message = _("Cannot get ofport for port %(port_id)s.")
+
+
+class OVSPortFWGNotFound(exceptions.NeutronException):
+    message = _("Cannot get firewall group for port %(port_id)s.")

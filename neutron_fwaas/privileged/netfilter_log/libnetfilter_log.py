@@ -199,7 +199,9 @@ class NFLogWrapper:
         # double checked locking
         if not cls.has_instance():
             cls._create_instance()
-        assert cls._instance is not None
+        if not cls._instance:
+            msg = _("Failed to get NFLogWrapper object")
+            raise Exception(msg)
         return cls._instance
 
     def open(self) -> None:
@@ -282,7 +284,9 @@ class NFLogWrapper:
         nflog_process = multiprocessing.Process(target=self.run_loop)
         nflog_process.daemon = True
         nflog_process.start()
-        assert nflog_process.pid is not None
+        if nflog_process.pid is None:
+            msg = _("Could not start NFLogWrapper process")
+            raise Exception(msg)
         return nflog_process.pid
 
 

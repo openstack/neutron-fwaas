@@ -61,7 +61,7 @@ class ConntrackNetlink(conntrack_base.ConntrackDriverBase):
         # to a list of tuples:
         # [(4, 'icmp', 8, 0, '1.1.1.1', '2.2.2.2', 1234),
         #  (4, 'tcp', 1, 2, '1.1.1.1', '2.2.2.2')]
-        delete_entries = []
+        delete_entries: list[tuple[typing.Any, ...]] = []
         entry_index = 0
         entry_number = len(entries)
         for rule_filter in rule_filters:

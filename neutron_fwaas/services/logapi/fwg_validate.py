@@ -89,7 +89,8 @@ def _check_fwg_port(context: n_ctx.Context, port_id: str) -> None:
 def _check_target_resource_bound_fwg(context: n_ctx.Context,
                                      fwg_id: str, target_id: str
                                      ) -> None:
-    assert fwg_plugin is not None
+    if fwg_plugin is None:
+        return
     ports = fwg_plugin.driver.firewall_db.get_ports_in_firewall_group(
         context=context, firewall_group_id=fwg_id)
     if target_id not in ports:
