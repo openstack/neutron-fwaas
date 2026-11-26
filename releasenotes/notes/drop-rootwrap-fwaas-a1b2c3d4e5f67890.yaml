@@ -1,0 +1,9 @@
+---
+upgrade:
+  - |
+    Neutron FWaaS no longer installs ``fwaas-privsep.filters`` or other
+    rootwrap configuration. Privileged work uses oslo.privsep with the
+    Neutron agent ``root_helper`` (default ``sudo``). Deployments that still
+    set ``root_helper`` to ``neutron-rootwrap`` need a compatible Neutron
+    rootwrap privsep filter for ``neutron_fwaas.privileged.default``, or
+    must switch to ``sudo``.
