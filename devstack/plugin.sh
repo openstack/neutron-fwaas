@@ -76,8 +76,6 @@ function neutron_fwaas_generate_config_files {
 function init_fwaas() {
     # Initialize and start the service.
     :
-    # Using sudo to gain the root privilege to be able to copy file to rootwrap.d
-    sudo cp $DEST/neutron-fwaas/etc/neutron/rootwrap.d/fwaas-privsep.filters /etc/neutron/rootwrap.d/fwaas-privsep.filters
 }
 
 function shutdown_fwaas() {

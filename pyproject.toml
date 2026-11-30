@@ -37,11 +37,6 @@ include = ["neutron_fwaas*"]
 [tool.setuptools.package-data]
 neutron_fwaas = ["py.typed"]
 
-[tool.setuptools.data-files]
-"etc/neutron/rootwrap.d" = [
-    "etc/neutron/rootwrap.d/fwaas-privsep.filters",
-]
-
 [project.entry-points."oslo.config.opts"]
 "neutron.fwaas" = "neutron_fwaas.opts:list_opts"
 "firewall.agent" = "neutron_fwaas.opts:list_agent_opts"
